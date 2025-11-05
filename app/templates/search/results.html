@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="search-page">
+    <div class="page-header mb-4">
+        <h1 class="page-title">
+            <i class="bi bi-search me-2"></i>Поиск заметок
+        </h1>
+        <p class="text-muted">Найдите нужные заметки по содержимому</p>
+    </div>
+    
+    <div class="card search-form-card mb-4">
+        <div class="card-body">
+            <form method="GET" class="search-form-large">
+                <div class="input-group input-group-lg">
+                    <input type="text" name="q" class="form-control form-control-lg" 
+                           placeholder="Введите запрос для поиска..." 
+                           value="{{ query }}" 
+                           required
+                           autofocus>
+                    <button class="btn btn-primary btn-lg" type="submit">
+                        <i class="bi bi-search me-1"></i>Найти
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    {% if query %}
+        {% if notes and notes.items %}
+            <div class="search-results-header mb-4">
+                <h3 class="mb-0">Результаты поиска</h3>
+                <p class="text-muted mb-0">
+                    Найдено заметок: <strong>{{ notes.total }}</strong> по запросу "<strong>{{ query }}</strong>"
+                </p>
+            </div>
+            
+            <div class="notes-grid">
+                {% for note in notes.items %}
+                <div class="note-card-wrapper">
+                    <div class="card note-card h-100">
+                        <div class="card-body">
+                            <h5 class="card-title">
+                                <a href="{{ url_for('notes.view_note', note_id=note.id) }}" class="note-title-link">
+                                    {{ note.title }}
+                                </a>
+                            </h5>
+                            
+                            <p class="card-text text-muted note-preview">
+                                {{ note.content[:120]|striptags }}{% if note.content|length > 120 %}...{% endif %}
+                            </p>
+                            
+                            {% if note.folder %}
+                                <div class="mb-2">
+                                    <span class="badge bg-info">
+                                        <i class="bi bi-folder me-1"></i>{{ note.folder.name }}
+                                    </span>
+                                </div>
+                            {% endif %}
+                            
+                            <div class="note-actions mt-3">
+                                <a href="{{ url_for('notes.view_note', note_id=note.id) }}" class="btn btn-sm btn-outline-primary">
+                                    <i class="bi bi-eye me-1"></i>Открыть
+                                </a>
+                            </div>
+                        </div>
+                        <div class="card-footer bg-transparent border-top-0 pt-0">
+                            <small class="text-muted">
+                                <i class="bi bi-clock me-1"></i>{{ note.updated_at.strftime('%d.%m.%Y в %H:%M') }}
+                            </small>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+            
+            <!-- Пагинация -->
+            {% if notes.pages > 1 %}
+            <nav aria-label="Навигация по страницам" class="mt-4">
+                <ul class="pagination justify-content-center">
+                    {% if notes.has_prev %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('search.search', q=query, page=notes.prev_num) }}">
+                                <i class="bi bi-chevron-left"></i> Предыдущая
+                            </a>
+                        </li>
+                    {% endif %}
+                    
+                    {% for page_num in notes.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+                        {% if page_num %}
+                            {% if page_num == notes.page %}
+                                <li class="page-item active">
+                                    <span class="page-link">{{ page_num }}</span>
+                                </li>
+                            {% else %}
+                                <li class="page-item">
+                                    <a class="page-link" href="{{ url_for('search.search', q=query, page=page_num) }}">{{ page_num }}</a>
+                                </li>
+                            {% endif %}
+                        {% else %}
+                            <li class="page-item disabled">
+                                <span class="page-link">...</span>
+                            </li>
+                        {% endif %}
+                    {% endfor %}
+                    
+                    {% if notes.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="{{ url_for('search.search', q=query, page=notes.next_num) }}">
+                                Следующая <i class="bi bi-chevron-right"></i>
+                            </a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+            {% endif %}
+        {% elif query %}
+            <div class="empty-state">
+                <div class="card">
+                    <div class="card-body text-center py-5">
+                        <i class="bi bi-search display-1 text-muted mb-3"></i>
+                        <h3 class="mb-2">Ничего не найдено</h3>
+                        <p class="text-muted mb-4">
+                            По запросу "<strong>{{ query }}</strong>" ничего не найдено. 
+                            Попробуйте изменить поисковый запрос.
+                        </p>
+                        <a href="{{ url_for('search.search') }}" class="btn btn-primary">
+                            <i class="bi bi-arrow-left me-2"></i>Новый поиск
+                        </a>
+                    </div>
+                </div>
+            </div>
+        {% endif %}
+    {% else %}
+        <div class="empty-state">
+            <div class="card">
+                <div class="card-body text-center py-5">
+                    <i class="bi bi-search display-1 text-muted mb-3"></i>
+                    <h3 class="mb-2">Поиск заметок</h3>
+                    <p class="text-muted mb-4">
+                        Введите запрос в поле поиска, чтобы найти нужные заметки по заголовку или содержимому
+                    </p>
+                </div>
+            </div>
+        </div>
+    {% endif %}
+</div>
+
+<style>
+.search-page {
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.search-form-card {
+    border: none;
+    box-shadow: var(--shadow-md);
+}
+
+.search-form-large .input-group {
+    border-radius: 12px;
+    overflow: hidden;
+}
+
+.search-results-header {
+    padding: 1rem 0;
+    border-bottom: 2px solid var(--border-color);
+}
+
+.notes-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+    gap: 1.5rem;
+}
+
+.note-card-wrapper {
+    animation: fadeIn 0.4s ease;
+}
+
+.note-card {
+    transition: all 0.3s ease;
+    border: 1px solid var(--border-color);
+}
+
+.note-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 24px rgba(74, 144, 226, 0.15);
+}
+
+.note-title-link {
+    color: var(--text-primary);
+    text-decoration: none;
+    font-weight: 600;
+    transition: color 0.2s ease;
+}
+
+.note-title-link:hover {
+    color: var(--primary-blue);
+}
+
+.note-preview {
+    font-size: 0.9rem;
+    line-height: 1.6;
+    min-height: 3rem;
+}
+
+.empty-state {
+    max-width: 600px;
+    margin: 3rem auto;
+}
+
+@media (max-width: 768px) {
+    .notes-grid {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+{% endblock %}
